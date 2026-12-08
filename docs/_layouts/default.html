@@ -10,6 +10,7 @@
     } catch { /* Storage is optional. */ }
   </script>
   <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}">
+  <script defer src="{{ '/assets/navigation.js' | relative_url }}" data-site="{{ '/' | relative_url }}"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -17,14 +18,14 @@
     <div class="bar">
       <a class="brand" href="{{ '/' | relative_url }}"><span aria-hidden="true">G</span> Gatekeeper <small>Docs</small></a>
       <nav aria-label="Documentation">
-        <a href="https://github.com/Zuriel-Labs/gatekeeper#set-up-gatekeeper-with-an-agent">Get started</a>
+        <a href="{{ '/get-started.html' | relative_url }}">Get Started</a>
         <a href="{{ '/' | relative_url }}#deploy">Deploy</a>
-        <a href="{{ '/' | relative_url }}#connect-an-agent">Connect an agent</a>
+        <a href="{{ '/' | relative_url }}#connect-an-agent">Connect An Agent</a>
         <a href="{{ '/' | relative_url }}#reference">Reference</a>
         <a href="{{ '/AGENT_ERRORS.html' | relative_url }}">Troubleshooting</a>
       </nav>
       <a class="source" href="https://github.com/Zuriel-Labs/gatekeeper">GitHub <span aria-hidden="true">↗</span></a>
-      <button type="button" id="theme-toggle" aria-label="Light mode" aria-pressed="false" hidden>
+      <button type="button" id="theme-toggle" aria-label="Light Mode" aria-pressed="false" hidden>
         <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <mask id="moon-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
             <rect width="24" height="24" fill="white"/>
@@ -54,8 +55,8 @@
     {% assign sections = content | split: '<h2 id="' %}
     {% if sections.size > 2 %}
     <details class="contents">
-      <summary>On this page</summary>
-      <nav aria-label="On this page"><ul>
+      <summary>On This Page</summary>
+      <nav aria-label="On This Page"><ul>
         {% for section in sections offset:1 %}
         {% assign anchor = section | split: '"' | first %}
         <li><a href="#{{ anchor }}">{{ section | split: '</h2>' | first | remove_first: anchor | remove_first: '">' | strip_html }}</a></li>
@@ -64,6 +65,7 @@
     </details>
     {% endif %}
     {% endunless %}
+    {% if page.name == 'get-started.html' %}<noscript><p>The interactive walkthrough needs JavaScript. You can still use the <a href="{{ '/SETUP.html' | relative_url }}">Manual Setup Guide</a> or the <a href="https://github.com/Zuriel-Labs/gatekeeper#set-up-gatekeeper-with-an-agent">Agent Setup Checklist</a>.</p></noscript>{% endif %}
     {{ content | replace: '<table>', '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>' | replace: '</table>', '</table></div>' }}
   </main>
   <footer><a href="{{ '/' | relative_url }}">Gatekeeper Docs</a> · Created by Brimdor · <a href="https://github.com/Zuriel-Labs/gatekeeper/blob/main/LICENSE">MIT License</a></footer>
