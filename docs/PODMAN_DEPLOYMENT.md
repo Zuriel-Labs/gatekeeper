@@ -1,6 +1,6 @@
 # Gatekeeper in Docker or Podman
 
-Use this guide for the container-specific steps of the [setup checklist](../README.md). The same model applies on any container host: build or choose a compatible image, inject settings, persist state, and expose only the required routes. Do not substitute sample names for an existing deployment's service or volume names.
+Use this guide for the container-specific steps of the [setup checklist](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md). The same model applies on any container host: build or choose a compatible image, inject settings, persist state, and expose only the required routes. Do not substitute sample names for an existing deployment's service or volume names.
 
 ## Prepare the stack
 
@@ -28,7 +28,7 @@ Use your host's Compose provider syntax if it differs. For another orchestrator,
 
 Run `docker compose exec gatekeeper gatekeeper auth --flow desktop` (or replace `docker compose` with `podman compose`) for the [interactive headless flow](SETUP.md#authorize-the-account), or use the workstation authorization path described there. Run it only in a private terminal controlled by the account owner. Keep credentials out of shared logs. Reload through the deployment supervisor if needed and verify **Auth Status** on the running instance.
 
-For a remote agent, supply an authorized, reachable endpoint. If using a reverse proxy, preserve the SSE stream without buffering it, allow the MCP message POST route, and set the MCP host allowlist for the hostname the application receives. Keep `/admin/` and associated admin routes private. Verify `/health` over an authorized path, then perform the [client acceptance check](../README.md#6-verify-permission-not-just-connectivity).
+For a remote agent, supply an authorized, reachable endpoint. If using a reverse proxy, preserve the SSE stream without buffering it, allow the MCP message POST route, and set the MCP host allowlist for the hostname the application receives. Keep `/admin/` and associated admin routes private. Verify `/health` over an authorized path, then perform the [client acceptance check](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md#6-verify-permission-not-just-connectivity).
 
 ## Preserve state during operations
 

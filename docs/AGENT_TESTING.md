@@ -1,6 +1,6 @@
 # Gatekeeper agent integration testing
 
-Use the [setup walkthrough](../README.md) before testing. Run policy changes, revocation tests and live write probes only on a disposable instance and a dedicated Google test account.
+Use the [setup walkthrough](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md) before testing. Run policy changes, revocation tests and live write probes only on a disposable instance and a dedicated Google test account.
 
 ## Offline checks
 

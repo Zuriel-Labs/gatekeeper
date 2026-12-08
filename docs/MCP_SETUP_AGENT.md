@@ -1,6 +1,6 @@
 # Gatekeeper MCP setup for agents
 
-Read the [README walkthrough](../README.md) first when guiding a new installation. If the human already has a working service, verify the existing endpoint and Google authorization with its administrator instead of reinstalling or reconnecting.
+Read the [README walkthrough](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md) first when guiding a new installation. If the human already has a working service, verify the existing endpoint and Google authorization with its administrator instead of reinstalling or reconnecting.
 
 ## Configure the client
 
