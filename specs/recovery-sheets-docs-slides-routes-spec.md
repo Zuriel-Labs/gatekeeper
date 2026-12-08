@@ -2,7 +2,7 @@
 
 > **Status:** Recovery spec — supersedes the original implementation plan in task t_cb75e033e8c2. The original plan was found to be technically inviable because it assumed the existing proxy could route to `sheets.googleapis.com`, `docs.googleapis.com`, and `slides.googleapis.com` via `google_path` alone. It cannot. This spec defines the minimal architectural changes required to make those routes actually work.
 
-> **Critical directive (carried over from root task):** Do NOT deploy Gatekeeper. This plan covers code changes only — commit to the `gatekeeper` repo on `main`. Chris will handle deployment and re-auth separately.
+> **Scope:** This historical plan covers repository changes only, not deployment. The operator will handle deployment and re-auth separately.
 
 ---
 
@@ -41,7 +41,7 @@ agent → /api/proxy/{module}/{route_id}
 ### Dependencies
 
 - No new third-party dependencies. The change uses only the existing httpx client, Pydantic v2, and Python's `urllib.parse`-equivalent string formatting.
-- No new OAuth flows required. The new scopes are added to the existing `drive` OAuth consent. Chris will re-run `gatekeeper auth` once to re-consent (post-deploy, not part of this spec).
+- No new OAuth flows required. The new scopes are added to the existing `drive` OAuth consent. The operator reruns `gatekeeper auth` once to re-consent (post-deploy, not part of this spec).
 
 ### Constraints / non-goals
 
@@ -1136,7 +1136,7 @@ Confirm no other tests break.
 
 3. **The Sheets `spreadsheets.create` body shape.** The API expects `{ "properties": { "title": "..." }, "sheets": [...] }`. Our schema passes `{"title": "...", "sheet_titles": [...]}` as the body, which is **wrong** — Google's API will reject it. This is a known body-transformation gap. **Recommended approach: leave it as a known limitation in the v1 spec, and add a follow-up task in the root task to introduce a `body_transform` hook on `RouteDef` (like the existing `_restructure_filter_body` pattern for Gmail).** For now, mark `enabled_by_default=False` (which the spec already does) so the broken route is opt-in only.
 
-4. **Auth scope re-consent.** Adding 3 new scopes means Chris must re-run `gatekeeper auth`. This is a post-deploy step that does **not** block this spec but is called out in the post-implementation notes for Chris.
+4. **Auth scope re-consent.** Adding 3 new scopes means the operator must rerun `gatekeeper auth`. This is a post-deploy step that does **not** block this spec but is called out in the post-implementation notes for the operator.
 
 5. **Drive-write vs Sheets-write scope split.** The Drive scope gives us read/write on Drive files, but to read/write *structured Sheets content* we need the Sheets scope. Both are now in `required_scopes`, so OAuth consent will request both. Users who only want Drive file operations will see a consent screen that asks for Sheets/Docs/Slides — this is a UX cost of consolidating into the Drive module. **Lens should confirm this is acceptable.** If not, the alternative is to split into separate `SheetsModule`/`DocsModule`/`SlidesModule` classes (cleaner separation, more work, covered in the parent research brief).
 
@@ -1160,9 +1160,9 @@ Confirm no other tests break.
 
 ---
 
-## Post-Implementation: What Chris Needs to Do (NOT the Fleet)
+## Post-Implementation: Operator checklist
 
-These steps are for Chris after the code is merged. **The Fleet must NOT perform these operations:**
+These steps are for the deployment operator after the code is merged:
 
 1. **Re-authenticate Google OAuth** — the current token only has the `drive` scope. The new `spreadsheets`, `documents`, and `presentations` scopes require a new consent. Since all scopes are now on the Drive module (which is already enabled), just re-auth:
    ```bash
@@ -1170,9 +1170,9 @@ These steps are for Chris after the code is merged. **The Fleet must NOT perform
    ```
    Google will prompt to approve the three new scopes in addition to the existing Drive scope.
 
-2. **Restart Gatekeeper** on Mario (the Pi).
+2. **Restart Gatekeeper** through the deployment supervisor.
 
-3. **Smoke-test from Buster** — after restarting, exercise one read route per API:
+3. **Smoke-test from the agent runtime** — after restarting, exercise one read route per API:
    ```bash
    hermes mcp call gatekeeper drive__sheets_spreadsheets_get '{"spreadsheet_id":"<test>"}'
    hermes mcp call gatekeeper drive__docs_documents_get '{"document_id":"<test>"}'

@@ -1,277 +1,49 @@
-# Gatekeeper 🔐
+# Gatekeeper
 
-[![CI](https://github.com/Zuriel-Labs/gatekeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/Zuriel-Labs/gatekeeper/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+Gatekeeper is a self-hosted policy gateway for Google Workspace. It exposes supported Drive (including Sheets, Docs, and Slides), Gmail, Calendar, Forms, and Apps Script operations over REST and MCP. Google OAuth authorizes Gatekeeper to access an account; Gatekeeper's route policies and API keys separately control what an agent can do with that access.
 
-**Gatekeeper is a self-hosted policy gateway for Google Workspace APIs.** It provides a REST API and an MCP server for Google Drive, Gmail, Calendar, Forms, and Apps Script. Per-route policies control which operations are allowed and can apply supported request limits and response filters. It is a beta project; review the OAuth scopes and route defaults before connecting an agent or using it with real data.
+## Set up Gatekeeper with an agent
 
----
+**Start here whether you are installing a new instance or connecting to an existing one.** As the guiding agent, explain what each step changes, do only the work you are authorized to do, and pause for the human to sign in, consent, or enter a secret. Never ask them to paste passwords, API keys, OAuth secrets, authorization codes, or redirect URLs into chat. Keep them out of prompts, tool arguments, logs, and source control. Use a secure terminal or the platform's secret-injection mechanism.
 
-## Quick Start
+### 1. Choose the setup path
 
-### Option 1: One-line install (recommended)
+Find out what the user wants the agent to do, which Google account and apps it needs, who administers Gatekeeper, and where the agent actually runs. Identify separately how the administrator reaches the UI and how the agent reaches the API — these may be different addresses.
 
-The install script walks you through setup interactively:
+- **Existing service:** Ask its administrator for the installed version, supported auth and client options, agent endpoint, allowed apps/operations, and a safe way to provision a dedicated key. Verify the existing Google connection and policy with the administrator; do not reinstall, reauthorize, or open firewall ports just to attach an agent. Continue at step 4 if the service is already configured.
+- **New native install:** Choose an identified release or commit and follow [native setup](docs/SETUP.md#install-and-configure). Python 3.11+ is required for source installs. Use `gatekeeper serve` for an interactive run or a supported supervisor for a persistent service.
+- **New container install:** Use [Docker or Podman](docs/PODMAN_DEPLOYMENT.md), building from a checked-out release or using a verified compatible image. Persist the database, OAuth token, and encryption secrets outside the disposable container.
+- **Other managed deployment:** Use that platform's process, secret, storage, and ingress configuration. The same checks apply: stable state, consistent settings for the server and CLI, a reachable endpoint, and no unnecessary public routes. Use the documentation matching the installed version; do not assume every build has the same sign-in or key-management UI.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Zuriel-Labs/gatekeeper/main/install.sh | bash
-```
+Prefer loopback for same-host access. For remote access, use a trusted private network or a controlled HTTPS reverse proxy. Keep the admin surface private. Test reachability from the **agent runtime**, not just the browser or the Gatekeeper host. A web page loading is not proof that MCP or REST is reachable.
 
-### Option 2: Install with uv
+### 2. Register and authorize Google Workspace
 
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv tool install "gatekeeper @ git+https://github.com/Zuriel-Labs/gatekeeper"
-```
+For the CLI OAuth flow in this repository, follow [Google Cloud setup and authorization](docs/SETUP.md#configure-google-oauth): enable the APIs required by the user's tasks, configure the consent audience, create a **Desktop app** OAuth client, and privately configure its client ID and secret. Enable only the needed modules before running `gatekeeper auth`. Have the user sign in as the intended account and review what Google is asking them to grant. The CLI loopback callback is **not** the agent endpoint and does not require public ingress. For a headless host or container, follow the headless branch of the guide; Google's limited-input flow is not a general Workspace substitute.
 
-### Option 3: Install with pip
+### 3. Start and check the service
 
-```bash
-pip install git+https://github.com/Zuriel-Labs/gatekeeper
-```
+Start Gatekeeper with its deployment's supervisor or `gatekeeper serve`. Check `GET /health` from a trusted network path; expect HTTP 200 and `status: ok`. Then have the administrator open `/admin/` using that deployment's admin authentication and check **Auth Status** for the Google connection. Health alone does not verify OAuth. Make sure the running process uses the same token path, encryption key, module settings, and state as the authorization command. If a proxy fronts MCP, it must support the SSE connection and its message POST route.
 
-### Option 4: Podman/Docker
+### 4. Review policies and issue a dedicated key
 
-```bash
-git clone https://github.com/Zuriel-Labs/gatekeeper.git
-cd gatekeeper
-cp .env.example .env
-# Edit .env with your Google OAuth credentials and module preferences
-podman-compose up -d
-```
+Have the administrator review enabled modules and individual route policies before issuing one key for this agent. Select the smallest app/operation set that meets the user's goal. In builds with module-level keys, use **API Keys** or `gatekeeper key create --name workspace-agent --permissions drive` (replace `drive` with the authorized modules). Disable unneeded routes such as send, delete, or empty trash according to the deployment's access policy. Do not give the agent a bootstrap or wildcard key by default. If the deployed build offers operation-level presets, review the actual saved permissions rather than relying on the preset's label. Gatekeeper restrictions do not reduce Google's underlying OAuth grant. Save the full key when first shown and provision it through the agent runtime's secret store.
 
-After starting, authenticate with Google (`gatekeeper auth`), then visit `http://localhost:8080/admin` to enable modules and create an API key. See [docs/SETUP.md](docs/SETUP.md) for the full walkthrough.
+### 5. Connect the agent
 
----
+- **MCP:** Use the confirmed `…/mcp/sse` URL and a client that supports HTTP+SSE and custom headers. Set `X-Gatekeeper-API-Key` to the securely injected key. Use the client's own configuration format and secret-reference syntax, then reload the active profile if needed. See [MCP client setup](docs/MCP_SETUP_HUMAN.md) and [the agent guide](docs/MCP_SETUP_AGENT.md).
+- **REST:** Use the confirmed API base URL and the same `X-Gatekeeper-API-Key` header. Choose a read endpoint from the [API reference](docs/API_REFERENCE.md) or [route catalog](docs/ROUTES.md). Keep the key out of URLs and diagnostic output.
 
-## Why Gatekeeper?
+### 6. Verify permission, not just connectivity
 
-Google OAuth scopes grant broad access to an account. Gatekeeper adds a route-level policy layer in front of those APIs. It does not narrow Google's OAuth grant itself: configure only the modules/scopes you need, then use Gatekeeper policies and key permissions to restrict requests.
+From the active agent runtime, discover the MCP tools (if using MCP), inspect the live schema, and run one narrow, read-only call using the dedicated key. For Drive, try `drive__files_list` or `GET /api/v1/drive/files/list` with `page_size=1` and `fields=files(id)`. Report the operation and result, not the user's data. For a workflow that lists items and then opens them, test those as separate operations: a successful list does not prove get is allowed. For each required app or transport, distinguish **verified**, **failed**, and **not tested**. Do not send email, mutate production data, or widen access as a setup test.
 
-Gatekeeper sits between your AI agents and Google's APIs, acting as a policy layer:
+If a call fails, record the time, transport, operation, and sanitized error. Check reachability and SSE vs. Streamable HTTP first; then credential injection for `401`; then module, route, key permission, and Google scope separately for `403`. A `403` alone does not mean the user must reconnect Google. See [error recovery](docs/AGENT_ERRORS.md). Finish by telling the user which actions were verified, how an administrator can revoke the key, and what remains blocked.
 
-- **Enable/disable individual routes** — turn off `gmail.messages.send` but keep `gmail.messages.list`
-- **Apply supported policy transforms** — cap result counts, filter Gmail label IDs, add a Gmail query filter, strip named response fields, and cap selected response arrays
-- **Control route access** — enable or disable individual routes and limit API keys to selected modules
-- **Audit everything** — every request logged with key, route, status, timestamp
-- **MCP server** — agents discover only enabled routes as tools, auto-updating when you toggle routes in the admin UI
+## Reference
 
-```mermaid
-graph LR
-    A[AI Agent] -- API Key --> G[Gatekeeper]
-    G -- OAuth2 --> Google[Google APIs]
-    G -- Policy Engine --> Google
-```
+- [Operator setup](docs/SETUP.md) · [Container deployment](docs/PODMAN_DEPLOYMENT.md) · [Upgrades](docs/UPGRADING.md)
+- [Architecture](docs/ARCHITECTURE.md) · [REST API](docs/API_REFERENCE.md) · [Routes](docs/ROUTES.md) · [Policy](docs/POLICY_REFERENCE.md)
+- [Agent testing](docs/AGENT_TESTING.md) · [Module development](docs/MODULE_DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-For the full design walkthrough, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
----
-
-## Setup
-
-1. **Configure environment:** `cp .env.example .env` and set at minimum `GATEKEEPER_GOOGLE_CLIENT_ID`, `GATEKEEPER_GOOGLE_CLIENT_SECRET`, and the modules you want (`GATEKEEPER_DRIVE_ENABLED`, `GATEKEEPER_GMAIL_ENABLED`, `GATEKEEPER_CALENDAR_ENABLED`, `GATEKEEPER_FORMS_ENABLED`, `GATEKEEPER_APPSSCRIPT_ENABLED`).
-2. **Google OAuth setup:** Run `gatekeeper auth` (desktop flow) or `gatekeeper auth --flow device` (headless). See the canonical OAuth steps in [docs/SETUP.md](docs/SETUP.md) § Google OAuth Setup.
-3. **Start the server:** `gatekeeper serve`.
-4. **(Optional) Run as a systemd service:** `gatekeeper service install` then `gatekeeper service enable`. See [docs/PODMAN_DEPLOYMENT.md](docs/PODMAN_DEPLOYMENT.md) § systemd.
-5. **Configure remote MCP access:** `gatekeeper hosts add myserver.local`. See [docs/MCP_SETUP_HUMAN.md](docs/MCP_SETUP_HUMAN.md).
-6. **Create an API key:**
-
-   ```bash
-   gatekeeper key create --name my-agent
-   gatekeeper key create --name drive-reader --permissions drive
-   ```
-
-   Keys are prefixed with `gkp_`. The full key is shown once on creation.
-
-For step-by-step details, see [docs/SETUP.md](docs/SETUP.md).
-
----
-
-## Using with AI Agents
-
-Gatekeeper connects to AI agents via MCP (Model Context Protocol). MCP tools are exposed for routes whose policies are enabled. Route defaults vary: review the route table and change policies in the admin UI before use. API keys can also be restricted to modules.
-
-- **For humans** → [docs/MCP_SETUP_HUMAN.md](docs/MCP_SETUP_HUMAN.md)
-- **For AI agents** → [docs/MCP_SETUP_AGENT.md](docs/MCP_SETUP_AGENT.md)
-- **Error handling** → [docs/AGENT_ERRORS.md](docs/AGENT_ERRORS.md)
-
-Example MCP server config:
-
-```json
-{
-  "mcpServers": {
-    "gatekeeper": {
-      "url": "http://localhost:8080/mcp/sse",
-      "transport": "sse",
-      "headers": {
-        "X-Gatekeeper-API-Key": "gkp_your_api_key_here"
-      }
-    }
-  }
-}
-```
-
-Every tool requires an `api_key` parameter. Disabled routes return `403`.
-
----
-
-## Admin UI
-
-Access the admin UI at `http://localhost:8080/admin/` with HTTP Basic Auth.
-
-| Page | Purpose |
-|---|---|
-| **Dashboard** | Requests, keys, auth status |
-| **Modules** | Enable/disable modules and routes |
-| **API Keys** | Create, list, revoke keys |
-| **Audit Log** | Filterable request log |
-| **Auth Status** | Google OAuth connection status |
-
----
-
-## REST API
-
-Example calls:
-
-```bash
-# Set GATEKEEPER_API_KEY to a key created in the admin UI.
-# List Gmail messages
-curl -H "X-Gatekeeper-API-Key: ${GATEKEEPER_API_KEY}" \
-  http://localhost:8080/api/v1/gmail/messages/list
-
-# Get a Drive file
-curl -H "X-Gatekeeper-API-Key: ${GATEKEEPER_API_KEY}" \
-  "http://localhost:8080/api/v1/drive/files/get?file_id=FILE_ID"
-
-# List responses from a Google Form
-curl -H "X-Gatekeeper-API-Key: ${GATEKEEPER_API_KEY}" \
-  "http://localhost:8080/api/v1/forms/forms/responses/list?form_id=FORM_ID&page_size=20"
-
-# Get an Apps Script project
-curl -H "X-Gatekeeper-API-Key: ${GATEKEEPER_API_KEY}" \
-  "http://localhost:8080/api/v1/appsscript/projects/get?script_id=SCRIPT_ID"
-```
-
-The route table currently lists 200 routes. For the full reference, including authentication, rate limits, binary/multipart routes, and admin endpoints, see [docs/API_REFERENCE.md](docs/API_REFERENCE.md). The canonical route table lives in [docs/ROUTES.md](docs/ROUTES.md).
-
----
-
-## Policy Configuration
-
-Route policies control what each key can do. Example:
-
-```bash
-curl -u admin:password -X PATCH http://localhost:8080/admin/api/routes/1 \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": false, "policy_config": {"max_results": 25}}'
-```
-
-For the full transform list and recipes, see [docs/POLICY_REFERENCE.md](docs/POLICY_REFERENCE.md).
-
----
-
-## CLI Reference
-
-```bash
-gatekeeper serve                          # Start the server
-gatekeeper init                           # Initialize DB and seed policies
-gatekeeper auth                           # Google OAuth (desktop flow)
-gatekeeper auth --flow device             # Google OAuth (device flow)
-gatekeeper key create --name my-agent     # Create an API key
-gatekeeper key list                       # List keys
-gatekeeper key revoke --prefix gkp_a1b2   # Revoke a key
-gatekeeper status                         # Show configuration status
-gatekeeper service install                # Install systemd service
-gatekeeper hosts add <hostname>           # Allow MCP host
-gatekeeper hosts list                     # List allowed MCP hosts
-```
-
----
-
-## Configuration
-
-All configuration uses environment variables (prefix `GATEKEEPER_`) or `.env`:
-
-| Variable | Default | Description |
-|---|---|---|
-| `GATEKEEPER_HOST` | `127.0.0.1` | Bind host |
-| `GATEKEEPER_PORT` | `8080` | Bind port |
-| `GATEKEEPER_DATABASE_URL` | `sqlite+aiosqlite:///./gatekeeper.db` | Database URL |
-| `GATEKEEPER_GOOGLE_CLIENT_ID` | *(required)* | Google OAuth client ID |
-| `GATEKEEPER_GOOGLE_CLIENT_SECRET` | *(required)* | Google OAuth client secret |
-| `GATEKEEPER_MCP_ENABLED` | `true` | Enable MCP server |
-| `GATEKEEPER_MCP_ALLOWED_HOSTS` | `[]` | Additional allowed MCP hosts |
-| `GATEKEEPER_RATE_LIMIT_PER_MINUTE` | `120` | Per-key rate limit |
-| `GATEKEEPER_DRIVE_ENABLED` | `false` | Enable Drive OAuth scope |
-| `GATEKEEPER_GMAIL_ENABLED` | `false` | Enable Gmail OAuth scope |
-| `GATEKEEPER_CALENDAR_ENABLED` | `false` | Enable Calendar OAuth scope |
-| `GATEKEEPER_FORMS_ENABLED` | `false` | Enable Forms OAuth scope |
-| `GATEKEEPER_APPSSCRIPT_ENABLED` | `false` | Enable Apps Script OAuth scope |
-
-Auto-generated secrets are persisted in `gatekeeper_secrets.json` (chmod 600). The file is already in `.gitignore`.
-
----
-
-## Container Deployment
-
-```bash
-podman build -t gatekeeper .
-podman-compose up -d
-```
-
-The `/data` volume persists the database, Google token, and secrets. For full Podman/systemd deployment instructions, see [docs/PODMAN_DEPLOYMENT.md](docs/PODMAN_DEPLOYMENT.md).
-
----
-
-## Documentation
-
-| Document | Purpose |
-|---|---|
-| [docs/SETUP.md](docs/SETUP.md) | Canonical install + OAuth setup |
-| [docs/MCP_SETUP_AGENT.md](docs/MCP_SETUP_AGENT.md) | Agent quick start and tool usage |
-| [docs/MCP_SETUP_HUMAN.md](docs/MCP_SETUP_HUMAN.md) | Human-facing MCP setup |
-| [docs/PODMAN_DEPLOYMENT.md](docs/PODMAN_DEPLOYMENT.md) | Podman, Docker, and systemd deployment |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design walkthrough and request flow |
-| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | REST API reference |
-| [docs/ROUTES.md](docs/ROUTES.md) | Auto-generated route table |
-| [docs/MODULE_DEVELOPMENT.md](docs/MODULE_DEVELOPMENT.md) | Add new Google API modules |
-| [docs/AGENT_ERRORS.md](docs/AGENT_ERRORS.md) | Error handling and recovery |
-| [docs/POLICY_REFERENCE.md](docs/POLICY_REFERENCE.md) | Policy transform reference |
-| [docs/AGENT_TESTING.md](docs/AGENT_TESTING.md) | Test an agent integration |
-| [docs/UPGRADING.md](docs/UPGRADING.md) | Upgrade and migration guide |
-| [SECURITY.md](SECURITY.md) | Security policy |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributing guidelines |
-| [CHANGELOG.md](CHANGELOG.md) | Release notes |
-
----
-
-## Security
-
-- **TLS:** Use a reverse proxy (Caddy/nginx) for HTTPS in production.
-- **API keys:** bcrypt-hashed, prefix-based lookup, revocable.
-- **Token encryption:** Google OAuth tokens encrypted at rest with Fernet.
-- **Network:** Binds `127.0.0.1` by default.
-- **MCP host allowlist:** DNS rebinding protection; only localhost by default.
-- **Admin auth:** HTTP Basic Auth with auto-generated credentials.
-
-See [SECURITY.md](SECURITY.md) for details.
-
----
-
-## Development
-
-```bash
-git clone https://github.com/Zuriel-Labs/gatekeeper.git
-cd gatekeeper
-uv pip install -e ".[dev]"
-uv run pytest tests/ -v
-uv run ruff check gatekeeper/
-uv run gatekeeper serve
-```
-
----
-
-## License
-
-MIT
+Created by Brimdor. Gatekeeper is released under the [MIT License](LICENSE).

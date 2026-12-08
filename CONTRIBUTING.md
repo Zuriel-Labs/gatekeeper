@@ -6,7 +6,7 @@ Thanks for your interest in contributing! Here's how to get started.
 
 1. **Clone and install:**
    ```bash
-   git clone https://github.com/brimdor/gatekeeper.git
+   git clone https://github.com/Zuriel-Labs/gatekeeper.git
    cd gatekeeper
    uv venv && source .venv/bin/activate
    uv pip install -e ".[dev]"

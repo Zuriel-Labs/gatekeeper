@@ -110,7 +110,7 @@ For the full transform list and recipes, see [POLICY_REFERENCE.md](POLICY_REFERE
 Gatekeeper has three layers, applied in this order:
 
 1. **Google OAuth (admin only).** The admin runs `gatekeeper auth` to bind Gatekeeper to a Google account. Credentials are stored encrypted in `gatekeeper.db` (`google_tokens` table) using `gatekeeper/encryption.py`. Source: `gatekeeper/google_client.py`.
-2. **Gatekeeper API key.** REST requests must carry the key in the `Authorization` header (`Bearer gkp_...`) or the `X-Gatekeeper-API-Key` header. MCP requests must pass it as the `api_key` argument. Keys are hashed with bcrypt and verified by prefix in `gatekeeper/auth.py:28-60`.
+2. **Gatekeeper API key.** REST requests must carry the key in the `Authorization` header (`Bearer gkp_...`) or the `X-Gatekeeper-API-Key` header. MCP clients should inject `X-Gatekeeper-API-Key` on message requests. The legacy tool argument is not recommended for agent clients. Keys are hashed with bcrypt and verified by prefix in `gatekeeper/auth.py:28-60`.
 3. **Per-key module permissions.** The `api_keys.permissions` column is a comma-separated list of module names or `*` for all (`gatekeeper/models.py:25`). This is checked by `PolicyEngine.check_route` before the route policy lookup.
 
 ## 7. Data Model

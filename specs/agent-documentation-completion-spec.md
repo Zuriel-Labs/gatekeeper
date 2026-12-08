@@ -47,7 +47,7 @@ All other docs **link** to the source of truth, never re-paste the content. Wher
 After this spec is implemented, the documentation tree is:
 
 ```
-/home/echo/repos/gatekeeper/
+
 ├── README.md                 (rewritten, ≤ 300 lines, no duplication)
 ├── CHANGELOG.md              (gains Upgrade Guide section; see T9)
 ├── CONTRIBUTING.md           (gates module dev on new guide; see T3)
@@ -368,7 +368,7 @@ Each document below has: a purpose, required sections, a content checklist (veri
 
 **Required changes:**
 
-- **Add a "See [UPGRADING.md](docs/UPGRADING.md) for migration steps"** note at the top of every released-version section. No content change to the existing entries.
+- **Add a "See [UPGRADING.md](../docs/UPGRADING.md) for migration steps"** note at the top of every released-version section. No content change to the existing entries.
 
 **Content checklist:**
 - [ ] Every `## [X.Y.Z]` section has a one-line cross-link to UPGRADING.md.
@@ -473,7 +473,7 @@ The spec is **DONE** when *all* of the following are true:
 ### Constraints (hard rules)
 
 - **C1.** No deployment. Gatekeeper does not get deployed as part of this work.
-- **C2.** No Vanguard handoff. No deployment task should be created from any task in this spec.
+- **C2.** This spec is scoped to repository changes, not production deployment.
 - **C3.** Spec is documentation-only. Any task that needs code changes must be blocked and escalated, not silently expanded.
 
 ---
