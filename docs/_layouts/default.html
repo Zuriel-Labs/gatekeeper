@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title | default: page.name | escape }} · Gatekeeper Docs</title>
+  <script>
+    try {
+      if (localStorage.getItem('gatekeeper-docs-theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch { /* Storage is optional. */ }
+  </script>
   <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}">
 </head>
 <body>
@@ -19,6 +24,28 @@
         <a href="{{ '/AGENT_ERRORS.html' | relative_url }}">Troubleshooting</a>
       </nav>
       <a class="source" href="https://github.com/Zuriel-Labs/gatekeeper">GitHub <span aria-hidden="true">↗</span></a>
+      <button type="button" id="theme-toggle" aria-label="Light mode" aria-pressed="false" hidden>
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <mask id="moon-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+            <rect width="24" height="24" fill="white"/>
+            <circle class="cutout" cx="16" cy="8" r="8" fill="black"/>
+          </mask>
+          <circle class="disc" cx="12" cy="12" r="9" fill="currentColor" mask="url(#moon-cutout)"/>
+          <path class="rays" d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <script>
+        const toggle = document.getElementById('theme-toggle');
+        const root = document.documentElement;
+        toggle.setAttribute('aria-pressed', root.dataset.theme === 'light');
+        toggle.hidden = false;
+        toggle.addEventListener('click', () => {
+          const light = root.dataset.theme !== 'light';
+          root.dataset.theme = light ? 'light' : 'dark';
+          toggle.setAttribute('aria-pressed', light);
+          try { localStorage.setItem('gatekeeper-docs-theme', root.dataset.theme); } catch { /* Keep the selection for this page. */ }
+        });
+      </script>
     </div>
   </header>
   <main id="main" tabindex="-1" class="{% if page.home %}home{% else %}guide{% endif %}">
