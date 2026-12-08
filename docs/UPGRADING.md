@@ -1,7 +1,7 @@
 # Gatekeeper Upgrade Guide
 
 **Audience:** Operators upgrading Gatekeeper from one version to the next.  
-**See also:** [CHANGELOG.md](../CHANGELOG.md) for release notes.
+**See also:** [CHANGELOG.md](https://github.com/Zuriel-Labs/gatekeeper/blob/main/CHANGELOG.md) for release notes.
 
 ---
 
@@ -65,11 +65,11 @@ For every upgrade, follow this procedure:
 
 ### Unreleased
 
-No migration steps yet. See [CHANGELOG.md](../CHANGELOG.md) § Unreleased for the list of documentation changes covered by this release.
+No migration steps yet. See [CHANGELOG.md](https://github.com/Zuriel-Labs/gatekeeper/blob/main/CHANGELOG.md) § Unreleased for the list of documentation changes covered by this release.
 
 ### 0.1.0 → 0.2.0
 
-TBD. This section will be populated when version 0.2.0 ships. At that time, check [CHANGELOG.md](../CHANGELOG.md) for the 0.2.0 entry and add the corresponding migration steps here.
+TBD. This section will be populated when version 0.2.0 ships. At that time, check [CHANGELOG.md](https://github.com/Zuriel-Labs/gatekeeper/blob/main/CHANGELOG.md) for the 0.2.0 entry and add the corresponding migration steps here.
 
 ### 0.0.x → 0.1.0
 

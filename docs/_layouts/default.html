@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | default: page.name | escape }} · Gatekeeper Docs</title>
+  <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="bar">
+      <a class="brand" href="{{ '/' | relative_url }}"><span aria-hidden="true">G</span> Gatekeeper <small>Docs</small></a>
+      <nav aria-label="Documentation">
+        <a href="https://github.com/Zuriel-Labs/gatekeeper#set-up-gatekeeper-with-an-agent">Get started</a>
+        <a href="{{ '/' | relative_url }}#deploy">Deploy</a>
+        <a href="{{ '/' | relative_url }}#connect-an-agent">Connect an agent</a>
+        <a href="{{ '/' | relative_url }}#reference">Reference</a>
+        <a href="{{ '/AGENT_ERRORS.html' | relative_url }}">Troubleshooting</a>
+      </nav>
+      <a class="source" href="https://github.com/Zuriel-Labs/gatekeeper">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="{% if page.home %}home{% else %}guide{% endif %}">
+    {% unless page.home %}
+    <a class="breadcrumb" href="{{ '/' | relative_url }}">← Documentation</a>
+    {% assign sections = content | split: '<h2 id="' %}
+    {% if sections.size > 2 %}
+    <details class="contents">
+      <summary>On this page</summary>
+      <nav aria-label="On this page"><ul>
+        {% for section in sections offset:1 %}
+        {% assign anchor = section | split: '"' | first %}
+        <li><a href="#{{ anchor }}">{{ section | split: '</h2>' | first | remove_first: anchor | remove_first: '">' | strip_html }}</a></li>
+        {% endfor %}
+      </ul></nav>
+    </details>
+    {% endif %}
+    {% endunless %}
+    {{ content | replace: '<table>', '<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>' | replace: '</table>', '</table></div>' }}
+  </main>
+  <footer><a href="{{ '/' | relative_url }}">Gatekeeper Docs</a> · Created by Brimdor · <a href="https://github.com/Zuriel-Labs/gatekeeper/blob/main/LICENSE">MIT License</a></footer>
+</body>
+</html>

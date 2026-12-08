@@ -1,6 +1,6 @@
 # Gatekeeper operator setup
 
-Use the [README](../README.md) as the end-to-end checklist. These commands describe the CLI-based build in this checkout. If you already have a service, first identify its installed version and use the corresponding instructions. Do not overwrite an existing instance's configuration, keys, or Google grant.
+Use the [README](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md) as the end-to-end checklist. These commands describe the CLI-based build in this checkout. If you already have a service, first identify its installed version and use the corresponding instructions. Do not overwrite an existing instance's configuration, keys, or Google grant.
 
 ## Install and configure
 
@@ -64,4 +64,4 @@ Run `uv run --no-sync gatekeeper serve` for a native foreground service. The ser
 curl --fail --silent --show-error http://127.0.0.1:8080/health
 ```
 
-Expect an `ok` status and the running version. Open `/admin/` over the trusted admin path, check **Auth Status**, review **Modules** and route policies, and issue a restricted key in **API Keys**. For the final client checks, return to [steps 5 and 6 of the README](../README.md#5-connect-the-agent). See [upgrading](UPGRADING.md) and [security](../SECURITY.md) before routine operations.
+Expect an `ok` status and the running version. Open `/admin/` over the trusted admin path, check **Auth Status**, review **Modules** and route policies, and issue a restricted key in **API Keys**. For the final client checks, return to [steps 5 and 6 of the README](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md#5-connect-the-agent). See [upgrading](UPGRADING.md) and [security](https://github.com/Zuriel-Labs/gatekeeper/blob/main/SECURITY.md) before routine operations.

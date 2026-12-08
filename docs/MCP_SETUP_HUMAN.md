@@ -1,6 +1,6 @@
 # Connect a human-managed MCP client
 
-If Gatekeeper is not installed or authorized yet, start with the [README checklist](../README.md). This guide assumes the administrator has reviewed route policies and issued a dedicated key.
+If Gatekeeper is not installed or authorized yet, start with the [README checklist](https://github.com/Zuriel-Labs/gatekeeper/blob/main/README.md). This guide assumes the administrator has reviewed route policies and issued a dedicated key.
 
 1. **Choose the address from the client runtime's perspective.** `http://127.0.0.1:8080/mcp/sse` works only if the client and published service share that loopback interface. For a remote client, use the administrator-provided private or HTTPS endpoint, for example `https://gatekeeper.example.com/mcp/sse`. An admin or sign-in URL is not automatically an MCP URL.
 2. **Check client support.** The client needs remote HTTP+SSE and must send `X-Gatekeeper-API-Key` on MCP message requests. Streamable HTTP alone, or a client that only accepts local `stdio` commands, is not enough. Consult the client documentation rather than copying a config format from a different client.
