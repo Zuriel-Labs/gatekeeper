@@ -9,7 +9,7 @@ assert(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname));
 fs.mkdirSync(out, { recursive: true });
 const html = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && f.name.endsWith('.html')).map(f => path.relative(dir, path.join(f.parentPath, f.name))).sort();
 const pages = html(path.join(site, 'gatekeeper'));
-const samples = ['index','SETUP','MCP_SETUP_AGENT','MCP_SETUP_HUMAN','API_REFERENCE','ROUTES','AGENT_ERRORS'];
+const samples = ['index','get-started','SETUP','MCP_SETUP_AGENT','MCP_SETUP_HUMAN','API_REFERENCE','ROUTES','AGENT_ERRORS'];
 const report = { pages, cases: [], errors: [], localLinks: 0, fragments: 0, legacyAnchors: 0, externalLinks: [] };
 const error = msg => report.errors.push(msg);
 async function run() {
@@ -36,13 +36,13 @@ async function run() {
         if (dest.origin === base.origin) links.add(dest.href);
         else if (!report.externalLinks.includes(href)) report.externalLinks.push(href);
       }
-      const setup = tab.getByRole('navigation', {name:'Documentation',exact:true}).getByRole('link', {name:'Get started',exact:true});
-      const checklist = 'https://github.com/Zuriel-Labs/gatekeeper#set-up-gatekeeper-with-an-agent';
-      if (await setup.count() !== 1 || await setup.getAttribute('href') !== checklist) error(`Wrong setup nav: ${name}`);
+      const setup = tab.getByRole('navigation', {name:'Documentation',exact:true}).getByRole('link', {name:'Get Started',exact:true});
+      const guide = new URL('get-started.html', base).href;
+      if (await setup.count() !== 1 || await setup.evaluate(a => a.href) !== guide) error(`Wrong setup nav: ${name}`);
       if (name === 'index.html') {
         const main = tab.getByRole('main');
-        if (await main.getByRole('link',{name:'Get started',exact:true}).getAttribute('href') !== checklist) error('Wrong primary action');
-        await main.getByRole('link',{name:'Browse reference',exact:true}).click();
+        if (await main.getByRole('link',{name:'Get Started',exact:true}).evaluate(a => a.href) !== guide) error('Wrong primary action');
+        await main.getByRole('link',{name:/^browse reference$/i}).click();
         if (await tab.locator(':target').getAttribute('id') !== 'reference') error('Wrong reference action');
       }
     }
@@ -77,9 +77,9 @@ async function run() {
           const state=await tab.evaluate(() => { const e=document.activeElement,s=getComputedStyle(e),r=e.getBoundingClientRect();return {text:e.innerText.trim(), visible:e.matches(':focus-visible') && s.outlineStyle!=='none' && parseFloat(s.outlineWidth)>0 && r.bottom>0 && r.top<innerHeight}; });
           row.focus.push(state.text); if (!state.visible) error(`No visible focus ${name}@${width}: ${state.text}`);
         }
-        const order = ['Skip to content', /Gatekeeper/, 'Get started', 'Deploy', 'Connect an agent', 'Reference', 'Troubleshooting', /GitHub/];
+        const order = ['Skip to content', /Gatekeeper/, 'Get Started', 'Deploy', /^Connect An Agent$/i, 'Reference', 'Troubleshooting', /GitHub/];
         if (!order.every((v,i) => v instanceof RegExp ? v.test(row.focus[i]) : v === row.focus[i])) error(`Unexpected keyboard order: ${name} ${row.focus.join(' → ')}`);
-        if (slug==='ROUTES') {const toc=tab.getByRole('navigation',{name:'On this page'}); await tab.locator('details').first().locator('summary').click(); await toc.getByRole('link').first().click(); if (!await tab.locator(':target').count()) error('Route TOC did not navigate');}
+        if (slug==='ROUTES') {const toc=tab.getByRole('navigation',{name:/^on this page$/i}); await tab.locator('details').first().locator('summary').click(); await toc.getByRole('link').first().click(); await tab.locator(':target').waitFor({state:'attached'});}
         await tab.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
         const issues=await tab.evaluate(async()=>{ const r=await axe.run(document,{runOnly:['color-contrast']});return {failed:r.violations.flatMap(v=>v.nodes.map(n=>n.target)),incomplete:r.incomplete.flatMap(v=>v.nodes.map(n=>n.target))};});
         row.contrast=issues; if (issues.failed.length) error(`Contrast ${name}@${width}: ${JSON.stringify(issues.failed)}`);

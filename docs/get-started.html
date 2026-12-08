@@ -1,0 +1,155 @@
+---
+layout: default
+title: Get Started
+---
+{% capture checks %}Run these checks now. Report each outcome separately as verified, failed, or not tested, with sanitized evidence or a specific reason it could not be verified. Don’t ask me to run diagnostics.
+
+Service Running: Request GET /health on the intended instance. Report its HTTP status, health result, and version.
+Google Connected: Independently check the running service’s Google Auth Status through the private admin UI or GET /admin/api/auth/status using already-authorized admin access. If you lack admin access, use the administrator’s confirmation from that instance or report the check as unverified. Health does not prove Google authorization. Don’t request admin credentials.
+Agent Task Verified: From this actual agent profile, use its dedicated secret-backed credentials over the intended transport to perform one safe, scoped read relevant to my task. For MCP, inspect the live tool schema first. Report the transport, operation, and result without returning account data. Tool discovery, an administrator’s request, and other connectors do not prove this agent has access. Don’t test writes, broaden permissions, or claim an untested operation works.{% endcapture %}
+<h1>Get Started</h1>
+<section data-step="start" id="start">
+  <h2>Who Will Guide Setup?</h2>
+  <p>Choose Manual to follow the steps yourself. Choose Agent for a prompt you can give the agent you want to connect.</p>
+  <a href="#manual">Manual</a> <a href="#agent">Agent</a>
+</section>
+<section data-step="agent" id="agent" hidden>
+  <h2>Give Your Agent This Prompt</h2>
+  <p>Use the profile you want to connect. Copy the prompt without adding passwords or keys.</p>
+  <pre><code>Guide me through setup using https://github.com/Zuriel-Labs/gatekeeper#set-up-gatekeeper-with-an-agent and the instructions for my installed version. Identify my intended task, where this agent runs, who administers the service, and whether we are installing a new instance or connecting to an existing one. Include Drive, Gmail, Calendar, Forms, and Apps Script unless I exclude one.
+
+Perform steps within your existing authorized access and explain changes before acting. For a new instance, guide installation, private persistent configuration, module and Google API setup, OAuth, and startup. For an existing service, preserve its working installation, credentials, and Google connection; coordinate missing access with the administrator. Leave sign-in, consent, and private secret entry to me. Never request or expose keys, passwords, tokens, OAuth secrets, codes, or redirects in chat, tool arguments, logs, or source control.
+
+Review route policies and provision a dedicated least-privilege key through the runtime’s secret store. Configure the intended MCP or REST connection. Continue directly into verification without waiting for another prompt.
+
+{{ checks }}</code></pre>
+  <a href="#start" rel="prev">Back</a>
+</section>
+<section data-step="manual" id="manual" hidden>
+  <h2>Which Instance Will You Use?</h2>
+  <p>If your administrator already runs Gatekeeper, use that instance. You don’t need another installation to connect an agent.</p>
+  <a href="#new">Install A New Instance</a> <a href="#existing">Use An Existing Instance</a> <a href="#start" rel="prev">Back</a>
+</section>
+<section data-step="existing" id="existing" hidden>
+  <h2>Confirm The Existing Instance</h2>
+  <p>Ask your administrator for the installed version, private admin address, reachable agent endpoint, and approved operations. Keep the existing configuration, keys, and working Google grant. Don’t reinstall, open ports, or repeat consent to attach a client.</p>
+  <a href="#manual" rel="prev">Back</a> <a href="#existing-apps">Next</a>
+</section>
+<section data-step="new" id="new" hidden>
+  <h2>Check Out Gatekeeper</h2>
+  <p>Use a fresh directory on the service host. Replace RELEASE_OR_COMMIT with the release tag or commit you intend to run.</p>
+  <pre><code>git clone https://github.com/Zuriel-Labs/gatekeeper.git &amp;&amp; cd gatekeeper &amp;&amp; git checkout --detach RELEASE_OR_COMMIT</code></pre>
+  <a href="#manual" rel="prev">Back</a> <a href="#environment">Next</a>
+</section>
+<section data-step="environment" id="environment" hidden>
+  <h2>Prepare A Private Configuration</h2>
+  <p>From the new checkout, create the settings file. If it already exists, stop rather than replacing it. Keep it out of source control and protect first-start logs, which can contain generated credentials.</p>
+  <pre><code>umask 077
+( set -C; cat .env.example &gt; .env )</code></pre>
+  <a href="#new" rel="prev">Back</a> <a href="#oauth">Next</a>
+</section>
+<section data-step="oauth" id="oauth" hidden>
+  <h2>Register Your Google Client</h2>
+  <p>In your Google Cloud project, configure Branding and Audience. For an external app in Testing, add your account as a test user. Create a Desktop app OAuth client. In your private settings file, fill in the two existing fields; never send their values to your agent.</p>
+  <pre><code>GATEKEEPER_GOOGLE_CLIENT_ID=
+GATEKEEPER_GOOGLE_CLIENT_SECRET=</code></pre>
+  <p>See <a href="SETUP.html#configure-google-oauth">Google OAuth Setup</a> for console links and the scopes each module requests.</p>
+  <a href="#environment" rel="prev">Back</a> <a href="#new-apps">Next</a>
+</section>
+{% assign scenarios = 'new,existing' | split: ',' %}
+{% assign apps = 'Drive,Gmail,Calendar,Forms,Apps Script' | split: ',' %}
+{% for scenario in scenarios %}
+<section data-step="{{ scenario }}-apps" id="{{ scenario }}-apps" hidden>
+  <h2>Set Up Workspace Apps</h2>
+  <p>If you don’t want to include a Workspace app, skip its step.</p>
+  <p>{% if scenario == 'new' %}The example settings start with all five apps off. Work through them in order, changing only the ones you want.{% else %}Review the five apps with your administrator. Skipping leaves the shared service unchanged and excludes that app from the access you request.{% endif %}</p>
+  <a href="#{% if scenario == 'new' %}oauth{% else %}existing{% endif %}" rel="prev">Back</a> <a href="#{{ scenario }}-drive">Next</a>
+</section>
+{% assign previous = 'apps' %}
+{% for app in apps %}
+{% assign slug = app | remove: ' ' | downcase %}
+{% capture next %}{% if forloop.last %}{% if scenario == 'new' %}engine{% else %}key{% endif %}{% else %}{{ scenario }}-{{ apps[forloop.index] | remove: ' ' | downcase }}{% endif %}{% endcapture %}
+<section data-step="{{ scenario }}-{{ slug }}" id="{{ scenario }}-{{ slug }}" hidden>
+  <h2>{{ app }}</h2>
+  {% if scenario == 'new' %}<p>Enable the Google {{ app }} API in your project’s API Library.{% if app == 'Drive' %} For editor operations, also enable the Sheets, Docs, or Slides API you intend to use.{% endif %} Update the existing line in your private settings file:</p>
+  <pre><code>GATEKEEPER_{{ slug | upcase }}_ENABLED=true</code></pre>
+  <p>To skip {{ app }}, leave its setting off. If you already changed this line in your new configuration, restore the original value before skipping:</p>
+  <pre><code>GATEKEEPER_{{ slug | upcase }}_ENABLED=false</code></pre>
+  {% else %}<p>Ask the administrator to confirm that the {{ app }} module, its Google API, and your required routes are available. Coordinate any missing access separately; don’t replace a working Google connection. To skip {{ app }}, leave the shared service unchanged and leave it off this agent’s key.</p>{% endif %}
+  <a href="#{{ scenario }}-{{ previous }}" rel="prev">Back</a> <a href="#{{ next }}">Next</a> <a href="#{{ next }}">Skip {{ app }}</a>
+</section>
+{% assign previous = slug %}
+{% endfor %}
+{% endfor %}
+<section data-step="engine" id="engine" hidden>
+  <h2>How Will You Run Gatekeeper?</h2>
+  <p>Choose the service environment. If you skipped every app, don’t authorize Google: the CLI may request fallback scopes. Continue without apps to report what remains untested.</p>
+  <a href="#native">Native Python</a> <a href="#container">Docker Or Podman</a> <a href="#verify">Continue Without Apps</a> <a href="#new-appsscript" rel="prev">Back</a>
+</section>
+<section data-step="native" id="native" hidden>
+  <h2>Install The Native Service</h2>
+  <p>With Python 3.11+ and uv installed, run this from the checkout as the service user. Keep this private working directory and its database, token file, and encryption key for both authorization and startup.</p>
+  <pre><code>uv sync</code></pre>
+  <a href="#engine" rel="prev">Back</a> <a href="#native-auth">Next</a>
+</section>
+<section data-step="native-auth" id="native-auth" hidden>
+  <h2>Authorize The Google Account</h2>
+  <p>Run this in your private terminal. Sign in yourself and review consent before accepting. On a headless host, follow the <a href="SETUP.html#authorize-the-account">Headless Authorization Instructions</a>; don’t publish the callback or paste the redirect into chat.</p>
+  <pre><code>uv run --no-sync gatekeeper auth --flow desktop</code></pre>
+  <a href="#native" rel="prev">Back</a> <a href="#serve">Next</a>
+</section>
+<section data-step="serve" id="serve" hidden>
+  <h2>Start The Native Service</h2>
+  <p>From the same checkout and user account, start the service and leave the terminal running. Keep the default loopback bind for same-host use.</p>
+  <pre><code>uv run --no-sync gatekeeper serve</code></pre>
+  <a href="#native-auth" rel="prev">Back</a> <a href="#key">Next</a>
+</section>
+<section data-step="container" id="container" hidden>
+  <h2>Protect The Container State</h2>
+  <p>In docker-compose.yml, add the working directory and replace the ports entry under the existing gatekeeper service. Keep its named volume mounted at /data to retain the database, token, and generated secrets.</p>
+  <pre><code>    working_dir: /data
+    ports:
+      - "127.0.0.1:8080:8080"</code></pre>
+  <a href="#engine" rel="prev">Back</a> <a href="#container-start">Next</a>
+</section>
+<section data-step="container-start" id="container-start" hidden>
+  <h2>Start The Container</h2>
+  <p>Use the block for your engine. Docker Compose:</p>
+  <pre><code>docker compose config --quiet &amp;&amp; docker compose up -d --build</code></pre>
+  <p>Podman with a Compose provider:</p>
+  <pre><code>podman compose config --quiet &amp;&amp; podman compose up -d --build</code></pre>
+  <a href="#container" rel="prev">Back</a> <a href="#container-auth">Next</a>
+</section>
+<section data-step="container-auth" id="container-auth" hidden>
+  <h2>Authorize From The Container</h2>
+  <p>Run only the command for your engine. Sign in yourself, review consent, and enter the redirect only in the private terminal. If Google rejects the headless flow, follow the <a href="SETUP.html#authorize-the-account">Trusted Workstation Instructions</a>.</p>
+  <pre><code>docker compose exec gatekeeper gatekeeper auth --flow desktop</code></pre>
+  <pre><code>podman compose exec gatekeeper gatekeeper auth --flow desktop</code></pre>
+  <p>Reload through the supervisor if needed. Never delete the volume to restart.</p>
+  <a href="#container-start" rel="prev">Back</a> <a href="#key">Next</a>
+</section>
+<section data-step="key" id="key" hidden>
+  <h2>Provision A Dedicated Agent Key</h2>
+  <p>Have the administrator review the intended apps and route policies in the private admin UI. Under <strong>API Keys</strong>, select only approved modules for this agent. Don’t use a wildcard or bootstrap key or disable a shared route without checking who else uses it.</p>
+  <p>If the UI has no preset for your exact app set, have the administrator use the CLI in the running service’s environment and working directory instead. Replace APPROVED_MODULES with only the approved comma-separated names (no spaces). For reference, the full set is:</p>
+  <pre><code>drive,gmail,calendar,forms,appsscript</code></pre>
+  <p>Run privately; the command prints the new key once. Use the service’s active virtual environment or run the command inside its container.</p>
+  <pre><code>gatekeeper key create --name workspace-agent --permissions APPROVED_MODULES</code></pre>
+  <p>Check the saved permissions. Provision the key directly into the active agent profile’s secret store. Don’t paste it into chat. If no apps were approved, don’t issue a key; continue without apps.</p>
+  <a data-back href="#existing-appsscript" rel="prev">Back</a> <a href="#connect">Next</a> <a href="#verify">Continue Without Apps</a>
+</section>
+<section data-step="connect" id="connect" hidden>
+  <h2>Connect Your Agent</h2>
+  <p>Use the administrator’s endpoint reachable from the agent runtime. For MCP, configure remote HTTP+SSE in the client’s own format. This URL works only if the agent shares the service’s loopback interface:</p>
+  <pre><code>http://127.0.0.1:8080/mcp/sse</code></pre>
+  <p>Set the following header on message requests using the runtime’s secret reference. For REST, use the confirmed API base instead, with the same header. Reload the client profile if required.</p>
+  <pre><code>X-Gatekeeper-API-Key</code></pre>
+  <p>For proxies and host allowlists, see <a href="MCP_SETUP_HUMAN.html">MCP Client Setup</a>. Never put the key in a URL or agent-visible arguments.</p>
+  <a href="#key" rel="prev">Back</a> <a href="#verify">Next</a>
+</section>
+<section data-step="verify" id="verify" hidden>
+  <h2>Verify The Connection</h2>
+  <p>Give this prompt to the agent you connected. Tell it which apps or access you excluded. The agent runs the checks; you don’t need to run tests yourself.</p>
+  <pre><code>{{ checks }}</code></pre>
+  <a data-back href="#connect" rel="prev">Back</a> <a href="#start">Return To Start</a>
+</section>
