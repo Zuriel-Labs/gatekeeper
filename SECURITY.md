@@ -15,7 +15,7 @@ Gatekeeper is pre-1.0 software. Breaking changes may occur between minor version
 Instead, please report them via one of these methods:
 
 1. **Email:** Send details to the maintainer (see GitHub profile for contact info)
-2. **GitHub Security Advisory:** Use the [private vulnerability reporting](https://github.com/brimdor/gatekeeper/security/advisories/new) feature
+2. **GitHub Security Advisory:** Use the [private vulnerability reporting](https://github.com/Zuriel-Labs/gatekeeper/security/advisories/new) feature
 
 Please include:
 

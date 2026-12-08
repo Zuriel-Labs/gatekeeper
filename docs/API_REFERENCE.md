@@ -15,11 +15,10 @@
 
 Pass the API key in one of these ways:
 
-- **Header (preferred):** `Authorization: Bearer gkp_...`
-- **Legacy header:** `X-Gatekeeper-API-Key: gkp_...`
-- **Query string:** `?api_key=gkp_...` (use only for quick tests)
+- **Recommended for both REST and MCP:** `X-Gatekeeper-API-Key: <injected by the runtime>`.
+- REST also accepts `Authorization: Bearer <injected by the runtime>`.
 
-The MCP `api_key` *parameter* and the REST `Authorization` *header* carry the same key. Keys start with the configured prefix (default `gkp_`) and are verified with bcrypt in `gatekeeper/auth.py:28-60`.
+Do not transmit keys in URLs or LLM-visible tool arguments. Use the runtime’s secret store; placeholders below are not credentials. The default key prefix is `gkp_`. Gatekeeper verifies keys with bcrypt.
 
 ## 3. URL Structure
 

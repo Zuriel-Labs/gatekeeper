@@ -366,7 +366,7 @@ Append one line under the next release header (or under "Unreleased" if that sec
 - [ ] The error messages for "API key required" and "Invalid API key" are byte-identical to the previous strings (so any client that pattern-matches on them is unaffected).
 - [ ] `proxy.call_google` receives a `params=arguments` dict that contains no `api_key` key.
 
-**Deliverable Location:** `/home/echo/repos/gatekeeper/gatekeeper/mcp_server/__init__.py`
+**Deliverable Location:** `gatekeeper/mcp_server/__init__.py`
 
 **Expected Effort:** ~30 min. The diff is small and localized; the trickiest part is the `LookupError` guard.
 
@@ -386,7 +386,7 @@ Append one line under the next release header (or under "Unreleased" if that sec
 - [ ] No new dependencies are added to `pyproject.toml` or `requirements.txt`.
 - [ ] The file's module docstring explains the Pattern A vs Pattern B choice and links to §3.2.2 of this spec.
 
-**Deliverable Location:** `/home/echo/repos/gatekeeper/tests/test_mcp_auth.py`
+**Deliverable Location:** `tests/test_mcp_auth.py`
 
 **Expected Effort:** ~1-1.5 hours. Most time is on Pattern B tests (SSE session handling, CORS preflight) — these may need iteration.
 
@@ -404,7 +404,7 @@ Append one line under the next release header (or under "Unreleased" if that sec
 - [ ] `MCP_SETUP_HUMAN.md` cross-link resolves (clicking the link lands in `MCP_SETUP_AGENT.md`).
 - [ ] No existing content is removed; the change is purely additive.
 
-**Deliverable Location:** `/home/echo/repos/gatekeeper/docs/MCP_SETUP_AGENT.md`, `/home/echo/repos/gatekeeper/docs/MCP_SETUP_HUMAN.md`
+**Deliverable Location:** `docs/MCP_SETUP_AGENT.md`, `docs/MCP_SETUP_HUMAN.md`
 
 **Expected Effort:** ~20 min.
 
@@ -420,7 +420,7 @@ Append one line under the next release header (or under "Unreleased" if that sec
 - [ ] The entry text is the exact one-liner from §3.5.
 - [ ] No other lines in the file are modified.
 
-**Deliverable Location:** `/home/echo/repos/gatekeeper/CHANGELOG.md`
+**Deliverable Location:** `CHANGELOG.md`
 
 **Expected Effort:** ~5 min.
 
@@ -697,7 +697,7 @@ async def test_falls_back_to_argument_when_request_ctx_missing(mcp_handlers, db_
 
 ```bash
 # Run only the new file
-cd /home/echo/repos/gatekeeper
+cd /path/to/gatekeeper
 .venv/bin/pytest tests/test_mcp_auth.py -v
 
 # Run the full suite to confirm no regressions

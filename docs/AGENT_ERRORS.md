@@ -29,8 +29,8 @@ Sources: `gatekeeper/mcp_server/__init__.py:194-209` (MCP auth errors), `gatekee
 | Code | When it occurs | What the agent should do |
 |---|---|---|
 | **400** | Missing required parameter, invalid JSON body, malformed multipart upload, or a parameter type mismatch. | Fix the request payload. Do not retry the same payload. |
-| **401** | Missing `api_key` argument (MCP) or missing/invalid API key header (REST). | Verify the key is present, complete, and not truncated. Re-prompt the user for a key if needed. |
-| **403** | Key lacks module permission, route is disabled, or no policy exists for the route. | Call `list_tools` to confirm the tool is visible. If not visible, ask the admin to enable the route or grant module permissions. |
+| **401** | Missing or invalid Gatekeeper credential. | Verify secure header injection; ask the key owner to provision or rotate the credential through the secret store if needed. |
+| **403** | Key lacks module permission, route is disabled, or no policy exists for the route. | Check route status, the key’s permissions, and the underlying Google scopes separately. Discovery alone does not verify authorization. |
 | **404** | Module or route not found (usually indicates a stale tool list or a renamed route). | Refresh `list_tools` and retry. Escalate if the tool remains missing. |
 | **413** | Multipart upload exceeds `max_file_size_mb`. | Compress or split the file, or ask the admin to raise the policy limit. |
 | **421** | DNS rebinding protection rejected the Host header. | See §5 below. |
@@ -48,7 +48,7 @@ Sources: `gatekeeper/mcp_server/__init__.py:194-209` (MCP auth errors), `gatekee
 {
   "error": true,
   "status": 401,
-  "message": "API key required (pass as api_key argument)"
+  "message": "API key required"
 }
 ```
 
@@ -110,11 +110,11 @@ Gatekeeper keeps the error envelope minimal. Depending on the failure source you
 - `status`: the HTTP status code.
 - `message` or `reason`: human-readable explanation.
 
-Agents should treat the response as opaque except for the three well-known keys above. Do not depend on additional fields; log the full payload for admin review.
+Agents should treat the response as opaque except for the three well-known keys above. Do not depend on additional fields; report only a sanitized error for admin review.
 
 ## 4. Transient Errors and Retry Policy
 
-Treat these codes as safe to retry:
+For read-only or otherwise known-idempotent calls, consider retrying these codes:
 
 - **429** — rate limit
 - **502** — Google upstream error
@@ -156,20 +156,14 @@ Sources: `gatekeeper/mcp_server/__init__.py:_build_transport_security()` (lines 
 1. Add the host to the allowed list:
 
    ```bash
-   gatekeeper hosts add myhost.tail-abc.ts.net
-   # or for any hostname on the configured port:
-   gatekeeper hosts add "*"
+   gatekeeper hosts add gatekeeper.example.com
    ```
 
-2. Restart Gatekeeper:
-
-   ```bash
-   gatekeeper service restart
-   ```
+2. Restart Gatekeeper through the deployment’s supervisor. If it injects environment variables, change the supervisor’s settings instead of editing a separate `.env`.
 
 3. Verify the host appears in `gatekeeper hosts list`.
 
-See also: [PODMAN_DEPLOYMENT.md](PODMAN_DEPLOYMENT.md) § DNS rebinding / MCP allowed hosts.
+See also: [Container deployment](PODMAN_DEPLOYMENT.md#authorize-and-connect).
 
 ## 6. Disabled Route Behavior
 
@@ -190,7 +184,7 @@ Current timeout configuration:
 
 On a timeout the agent receives a 504 or a transport-level error. Treat it as transient and retry once. If a mutation request (POST/PUT/PATCH/DELETE) timed out, verify whether the mutation actually succeeded before retrying — check with a corresponding GET first.
 
-## 9. Payload Shape Mismatches
+## 8. Payload Shape Mismatches
 
 Google Sheets and Forms API routes expect specific request body shapes. If the route's user-friendly input schema differs from what the underlying API accepts, the proxy applies a `body_transform` to reshape the request. As of v0.3.2, the following routes use a body transform:
 
