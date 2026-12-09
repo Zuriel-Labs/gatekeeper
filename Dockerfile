@@ -6,7 +6,7 @@
 ARG BUILD_VERSION=0.0.0
 
 # ==================== Build Stage ====================
-FROM python:3.12-slim AS builder
+FROM python:3.13-slim AS builder
 
 ARG BUILD_VERSION
 
@@ -23,11 +23,13 @@ COPY gatekeeper/ gatekeeper/
 COPY scripts/ scripts/
 RUN BUILD_VERSION="${BUILD_VERSION}" python3 scripts/set_version.py pyproject.toml && rm -rf scripts/
 
-# Install the package and its dependencies
-RUN uv pip install --system --no-cache .
+# Install the package into a self-contained venv so the runtime stage does not
+# have to know the interpreter's site-packages path.
+ENV VIRTUAL_ENV=/opt/venv
+RUN uv venv /opt/venv && uv pip install --no-cache .
 
 # ==================== Runtime Stage ====================
-FROM python:3.12-slim AS runtime
+FROM python:3.13-slim AS runtime
 
 LABEL org.opencontainers.image.title="Gatekeeper"
 LABEL org.opencontainers.image.description="Policy gateway for Google Workspace APIs with MCP server integration"
@@ -40,9 +42,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy installed Python packages from builder
-COPY --from=builder /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
-COPY --from=builder /usr/local/bin/gatekeeper /usr/local/bin/gatekeeper
+# Copy the prebuilt venv from the builder stage
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
 
 # Copy the application code
 COPY gatekeeper/ /app/gatekeeper/
