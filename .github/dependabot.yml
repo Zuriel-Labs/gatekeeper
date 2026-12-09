@@ -4,24 +4,43 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 2
     commit-message:
       prefix: "chore(deps)"
     labels:
       - "dependencies"
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      # mcp 2.x dropped the legacy SSE client this server speaks.
+      # Migrate the transport first, then delete this ignore.
+      - dependency-name: "mcp"
+        versions: [">=2.0.0"]
+
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 1
     commit-message:
       prefix: "chore(docker)"
     labels:
       - "dependencies"
+    groups:
+      base-images:
+        patterns: ["*"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 1
     commit-message:
       prefix: "chore(ci)"
     labels:
       - "dependencies"
       - "github-actions"
+    groups:
+      actions:
+        patterns: ["*"]
