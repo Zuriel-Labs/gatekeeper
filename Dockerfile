@@ -6,7 +6,7 @@
 ARG BUILD_VERSION=0.0.0
 
 # ==================== Build Stage ====================
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 
 ARG BUILD_VERSION
 
@@ -29,7 +29,7 @@ ENV VIRTUAL_ENV=/opt/venv
 RUN uv venv /opt/venv && uv pip install --no-cache .
 
 # ==================== Runtime Stage ====================
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 LABEL org.opencontainers.image.title="Gatekeeper"
 LABEL org.opencontainers.image.description="Policy gateway for Google Workspace APIs with MCP server integration"
